@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Polling Test</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+
+<h2 id="role"></h2>
+
+<button onclick="createPoll()">Create Poll (Teacher)</button>
+<button onclick="answer('A')">Answer A</button>
+<button onclick="answer('B')">Answer B</button>
+
+<pre id="log"></pre>
+
+<script>
+  const role = prompt("Enter role (teacher/student)");
+  const name = prompt("Enter name");
+
+  document.getElementById("role").innerText =
+    `${name} (${role})`;
+
+  const socket = io("http://localhost:3000", {
+    query: { name, role }
+  });
+
+  function log(msg) {
+    document.getElementById("log").innerText += msg + "\n";
+  }
+
+  socket.on("participants_update", (data) => {
+    log("Participants: " + JSON.stringify(data));
+  });
+
+  socket.on("poll_started", (data) => {
+    log("Poll Started: " + JSON.stringify(data));
+  });
+
+  socket.on("live_poll", (data) => {
+    log("LIVE RESULTS (Teacher Only): " + JSON.stringify(data));
+  });
+
+  socket.on("final_poll", (data) => {
+    log("FINAL RESULTS: " + JSON.stringify(data));
+  });
+
+  socket.on("kicked", (msg) => {
+    log("KICKED: " + msg.reason);
+    socket.disconnect();
+  });
+
+  function createPoll() {
+    socket.emit("create_poll", {
+      question: "Choose option",
+      options: ["A", "B"]
+    });
+  }
+
+  function answer(opt) {
+    socket.emit("submit_answer", opt);
+  }
+</script>
+
+</body>
+</html>
